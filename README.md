@@ -37,7 +37,7 @@ streamlit run app.py
 ## Team
 | Member | Items |
 |---|---|
-| Member 1 | GOV-01 to GOV-08, VEN-01 to VEN-03 |
-| Member 2 | IAM-01 to IAM-09, VEN-04, VEN-05 |
-| Member 3 | NET-01 to NET-06, AVM-01 to AVM-05 |
-| Member 4 | DAT-01 to DAT-05, IR-01 to IR-06 |
+| Malak Alaa | GOV-01 to GOV-08, VEN-01 to VEN-03 |
+| Berry Hassan | IAM-01 to IAM-09, VEN-04, VEN-05 |
+| Sarah Mohamed | NET-01 to NET-06, AVM-01 to AVM-05 |
+| Yasmeen Farid | DAT-01 to DAT-05, IR-01 to IR-06 |

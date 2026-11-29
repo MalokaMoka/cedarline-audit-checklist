@@ -5,7 +5,7 @@ UI = {
         "page_title": "Cybersecurity Audit Checklist",
         "client": "Cedarline Health Group",
         "client_caption": "Fictional client · 3 hospitals, 14 clinics, ~4,200 workforce members · HIPAA covered entity",
-        "header": "**Client:** Cedarline Health Group (fictional) · **Standards:** HIPAA Security Rule & Breach Notification Rule (45 CFR Part 164), NIST CSF 2.0, NIST SP 800-66r2, HHS HPH CPGs · **Prepared by:** BINF 711 consulting team, Winter 2026",
+        "header": "**Client:** Cedarline Health Group (fictional) · **Standards:** HIPAA Security Rule & Breach Notification Rule (45 CFR Part 164), NIST CSF 2.0, NIST SP 800-66r2, HHS HPH CPGs · **Prepared by:** Malak Alaa, Berry Hassan, Sarah Mohamed, Yasmeen Farid (BINF 711, Winter 2026)",
         "language": "Language / اللغة",
         "upload": "Load an updated checklist (.xlsx)",
         "upload_help": "Optional. By default the app uses checklist.xlsx from the repository.",
@@ -45,7 +45,7 @@ UI = {
         "page_title": "قائمة تدقيق الأمن السيبراني",
         "client": "مجموعة سيدرلاين الصحية",
         "client_caption": "عميل افتراضي · 3 مستشفيات و14 عيادة ونحو 4,200 موظف · جهة مشمولة بقانون HIPAA",
-        "header": "**العميل:** مجموعة سيدرلاين الصحية (افتراضي) · **المعايير:** قاعدة الأمن وقاعدة الإبلاغ عن الاختراقات في HIPAA (45 CFR الجزء 164)، إطار NIST CSF 2.0، دليل NIST SP 800-66r2، أهداف HHS للأداء الأمني في القطاع الصحي · **إعداد:** فريق الاستشارات لمقرر BINF 711، شتاء 2026",
+        "header": "**العميل:** مجموعة سيدرلاين الصحية (افتراضي) · **المعايير:** قاعدة الأمن وقاعدة الإبلاغ عن الاختراقات في HIPAA (45 CFR الجزء 164)، إطار NIST CSF 2.0، دليل NIST SP 800-66r2، أهداف HHS للأداء الأمني في القطاع الصحي · **إعداد:** ملك علاء، بيري حسن، سارة محمد، ياسمين فريد (مقرر BINF 711، شتاء 2026)",
         "language": "Language / اللغة",
         "upload": "تحميل نسخة محدّثة من القائمة (.xlsx)",
         "upload_help": "اختياري. يستخدم التطبيق افتراضيًا الملف checklist.xlsx من المستودع.",
@@ -89,7 +89,7 @@ VALUES = {
         "High": "عالية", "Medium": "متوسطة", "Low": "منخفضة",
         "Immediate": "فوري", "1–2 Weeks": "خلال 1–2 أسبوع", "1–3 Months": "خلال 1–3 أشهر", "3–6 Months": "خلال 3–6 أشهر",
         "Yes": "نعم", "No": "لا",
-        "Member 1": "العضو 1", "Member 2": "العضو 2", "Member 3": "العضو 3", "Member 4": "العضو 4",
+        "Malak Alaa": "ملك علاء", "Berry Hassan": "بيري حسن", "Sarah Mohamed": "سارة محمد", "Yasmeen Farid": "ياسمين فريد",
     }
 }
 
