@@ -68,15 +68,74 @@ def bullets(text) -> list[str]:
     return [ln.strip().lstrip("•-* ").strip() for ln in str(text).splitlines() if ln.strip()]
 
 
+def explain(standards_text: str) -> list[tuple[str, str, str]]:
+    """Return (code, text, kind) for every requirement cited in 'Standard & Control'.
+
+    kind is 'hipaa', 'csf' (verbatim CSF text) or 'csf-summary'.
+    A continuation like '(a)(5)(ii)(A)' after '§164.308(...)' on the same line counts as §164.308.
+    """
+    from glossary import CSF, HIPAA
+
+    out: list[tuple[str, str, str]] = []
+    seen = set()
+    for line in str(standards_text).splitlines():
+        # Each segment starts at a '§' citation; paragraph continuations in it belong to that section.
+        for seg in re.split(r"(?=§)", line):
+            m = re.match(r"§\s?(164\.\d{3})", seg)
+            if not m:
+                continue
+            sec = m.group(1)
+            for key, text in HIPAA.items():
+                ksec, _, para = key.partition("(")
+                if ksec != sec or key in seen:
+                    continue
+                if para:
+                    if ("(" + para) not in seg:
+                        continue
+                elif not re.match(r"§\s?" + re.escape(sec) + r"(?!\()", seg):
+                    continue
+                seen.add(key)
+                out.append((f"45 CFR §{key}", text, "hipaa"))
+        for code in re.findall(r"[A-Z]{2}\.[A-Z]{2}-\d\d", line):
+            if code in CSF and code not in seen:
+                seen.add(code)
+                text, verbatim = CSF[code]
+                out.append((f"NIST CSF 2.0 {code}", text, "csf" if verbatim else "csf-summary"))
+    return out
+
+
+TEXT_COLS = ["Domain", "TL;DR", "Audit Question", "Standard & Control", "Associated Action Items",
+             "Justification", "Interview Target", "Evidence to Request", "Follow-up Probe"]
+
+
+def _read_arabic(xls: pd.ExcelFile) -> pd.DataFrame | None:
+    if "Arabic" not in xls.sheet_names:
+        return None
+    ar = pd.read_excel(xls, sheet_name="Arabic")
+    ar.columns = [str(c).strip() for c in ar.columns]
+    if "ID" not in ar.columns:
+        return None
+    ar = ar[ar["ID"].notna()].copy()
+    ar["ID"] = ar["ID"].astype(str).str.strip()
+    keep = ["ID"] + [c for c in TEXT_COLS if c in ar.columns]
+    ar = ar[keep].fillna("")
+    return ar.rename(columns={c: c + " (AR)" for c in keep if c != "ID"})
+
+
 def load_checklist(path: str | Path) -> pd.DataFrame:
-    """Read the Excel (or CSV) export of the sheet and return a clean DataFrame."""
+    """Read the Excel (or CSV) export of the sheet and return a clean DataFrame.
+
+    If the workbook has an 'Arabic' sheet, its text columns are added as '<column> (AR)'.
+    """
     path = Path(path)
+    ar = None
     if path.suffix.lower() == ".csv":
         df = pd.read_csv(path)
     else:
         xls = pd.ExcelFile(path)
         sheet = "Checklist" if "Checklist" in xls.sheet_names else xls.sheet_names[0]
         df = pd.read_excel(xls, sheet_name=sheet)
+        ar = _read_arabic(xls)
     df.columns = [str(c).strip() for c in df.columns]
     missing = [c for c in REQUIRED if c not in df.columns]
     if missing:
@@ -91,6 +150,13 @@ def load_checklist(path: str | Path) -> pd.DataFrame:
     df["Status"] = df["Status"].where(df["Status"].isin(STATUSES), "Open")
     df["Priority Score"] = [priority(r, u, s) for r, u, s in
                             zip(df["Risk"], df["Urgency"], df["Patient Safety Impact"])]
+    if ar is not None:
+        df = df.merge(ar, on="ID", how="left")
+    for c in TEXT_COLS:
+        col = c + " (AR)"
+        if col not in df.columns:
+            df[col] = ""
+        df[col] = df[col].fillna("").astype(str).str.strip()
     return df.reset_index(drop=True)
 
 

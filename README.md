@@ -12,14 +12,20 @@ NIST SP 800-66 Rev. 2 and the HHS HPH Cybersecurity Performance Goals.
   and links to the official source text. Mark each item's status and take notes live during the session.
 - **Prioritized Open Items:** unresolved items ranked by Priority Score = Risk × Urgency (+1 if patient
   safety is affected). Downloadable as CSV for the client.
+- **Overview:** chart of unresolved items by domain and risk, and progress per domain.
 - **About & Sources:** client scenario, scoring method and the standards used.
+- **Interactive:** completed items hide automatically (toggle), hover hints on scores, and a pop-up per item
+  explaining each cited HIPAA paragraph and NIST CSF 2.0 subcategory.
+- **Bilingual:** switch between English and Arabic (right-to-left layout) from the sidebar.
 
 ## Files
 | File | Purpose |
 |---|---|
 | `app.py` | The Streamlit app |
-| `core.py` | Data loading, scoring and source links |
-| `checklist.xlsx` | The checklist content. **To update content, replace this file** with a new Excel export of the sheet (keep the sheet name `Checklist` and the header row) |
+| `core.py` | Data loading, scoring, source links and requirement matching |
+| `glossary.py` | What each cited HIPAA paragraph and NIST CSF 2.0 subcategory says (shown in pop-ups) |
+| `i18n.py` | Interface text in English and Arabic |
+| `checklist.xlsx` | The checklist content: `Checklist` tab (English) and `Arabic` tab. **To update content, replace this file** with a new Excel export of the sheet (keep the tab names and header rows) |
 | `requirements.txt` | Python packages |
 
 ## Run locally

@@ -1,36 +1,72 @@
-"""Cybersecurity Audit Checklist — Cedarline Health Group (BINF 711 project).
+"""Cybersecurity Audit Checklist: Cedarline Health Group (BINF 711 project).
 
 Run locally:  streamlit run app.py
-Data:         checklist.xlsx (the Excel export of the team's sheet). Replace that file to update content.
+Data:         checklist.xlsx (the Excel export of the team's sheet, with the 'Checklist' and 'Arabic' tabs).
+              Replace that file to update content.
 """
+import html
 import tempfile
 from pathlib import Path
 
 import pandas as pd
 import streamlit as st
 
-from core import (RESOLVED, STATUSES, bullets, load_checklist, prioritized, priority,
+from core import (RESOLVED, STATUSES, bullets, explain, load_checklist, prioritized, priority,
                   source_links)
+from i18n import ABOUT, UI, VALUES
 
 DATA_FILE = Path(__file__).parent / "checklist.xlsx"
+RISK_HEX = {"High": "#dc2626", "Medium": "#d97706", "Low": "#16a34a"}
+STATUS_ICON = {"Open": "🟠", "Partially met": "🟡", "Completed": "✅", "N/A": "⚪"}
 
 st.set_page_config(page_title="Cedarline Health Group: Cybersecurity Audit", page_icon="🏥", layout="wide")
 
-RISK_COLOR = {"High": "red", "Medium": "orange", "Low": "green"}
-STATUS_ICON = {"Open": "🟠", "Partially met": "🟡", "Completed": "✅", "N/A": "⚪"}
-
 
 @st.cache_data
-def _load(path_or_bytes, name: str) -> pd.DataFrame:
-    return load_checklist(path_or_bytes)
+def _load(path: str, cache_key: str) -> pd.DataFrame:
+    return load_checklist(path)
 
+
+# ---------------- language ----------------
+with st.sidebar:
+    lang_label = st.radio("Language / اللغة", ["English", "العربية"], horizontal=True, key="lang")
+L = "ar" if lang_label == "العربية" else "en"
+T = UI[L]
+
+
+def v(value: str) -> str:
+    """Translate a fixed value (status, risk, urgency, yes/no, member) for display."""
+    return VALUES.get(L, {}).get(value, value)
+
+
+def txt(row, col: str) -> str:
+    """Item text in the current language, falling back to English if no translation exists."""
+    if L == "ar":
+        ar = str(row.get(col + " (AR)", "") or "").strip()
+        if ar:
+            return ar
+    return str(row.get(col, "") or "")
+
+
+if L == "ar":
+    st.markdown("""<style>
+    [data-testid="stMain"], [data-testid="stSidebar"] {direction: rtl; text-align: right;}
+    [data-testid="stMain"] p, [data-testid="stMain"] li, [data-testid="stMain"] h1,
+    [data-testid="stMain"] h2, [data-testid="stMain"] h3, [data-testid="stMain"] h4 {text-align: right;}
+    [data-testid="stMarkdownContainer"] ul {padding-right: 1.2em; padding-left: 0;}
+    [data-testid="stExpander"] summary {direction: rtl;}
+    </style>""", unsafe_allow_html=True)
+
+st.markdown("""<style>
+.pill {display:inline-block; padding:2px 10px; border-radius:999px; font-weight:600; font-size:0.85rem; color:white;}
+.hint {border-bottom:1px dotted #888; cursor:help;}
+</style>""", unsafe_allow_html=True)
 
 # ---------------- data ----------------
 with st.sidebar:
-    st.header("🏥 Cedarline Health Group")
-    st.caption("Fictional client · 3 hospitals, 14 clinics, ~4,200 workforce members · HIPAA covered entity")
-    uploaded = st.file_uploader("Load an updated checklist (.xlsx)", type=["xlsx"],
-                                help="Optional. By default the app uses checklist.xlsx from the repository.")
+    st.header("🏥 " + T["client"])
+    st.caption(T["client_caption"])
+    uploaded = st.file_uploader(T["upload"], type=["xlsx"], help=T["upload_help"])
 
 if uploaded is not None:
     tmp = Path(tempfile.gettempdir()) / "_uploaded_checklist.xlsx"
@@ -39,32 +75,43 @@ if uploaded is not None:
 else:
     df = _load(str(DATA_FILE), "default")
 
-# Live status and notes for this session (start from the values in the file).
+# Live status and notes for this browser session. Stored under keys that are NOT widget keys,
+# so hiding an item (or filtering it out) never resets what was entered.
 for _, r in df.iterrows():
     st.session_state.setdefault(f"status_{r['ID']}", r["Status"])
     st.session_state.setdefault(f"notes_{r['ID']}", r["Audit Notes / Findings"])
+
+
+def _sync(store_key: str, widget_key: str):
+    st.session_state[store_key] = st.session_state[widget_key]
+
 
 live = df.copy()
 live["Status"] = [st.session_state[f"status_{i}"] for i in live["ID"]]
 live["Audit Notes / Findings"] = [st.session_state[f"notes_{i}"] for i in live["ID"]]
 live["Priority Score"] = [priority(r, u, s) for r, u, s in
                           zip(live["Risk"], live["Urgency"], live["Patient Safety Impact"])]
+live["Domain (shown)"] = [txt(r, "Domain") for _, r in live.iterrows()]
 
 # ---------------- sidebar: progress + filters ----------------
 with st.sidebar:
     total = len(live)
     done = int(live["Status"].isin(RESOLVED).sum())
-    st.progress(done / total if total else 0.0, text=f"{done} of {total} items resolved")
+    st.progress(done / total if total else 0.0, text=T["resolved_of"].format(done=done, total=total))
     c1, c2 = st.columns(2)
-    c1.metric("Open", int((live["Status"] == "Open").sum()))
-    c2.metric("Partially met", int((live["Status"] == "Partially met").sum()))
-    st.metric("Unresolved high-risk", int(((live["Risk"] == "High") & ~live["Status"].isin(RESOLVED)).sum()))
+    c1.metric(T["open"], int((live["Status"] == "Open").sum()))
+    c2.metric(T["partial"], int((live["Status"] == "Partially met").sum()))
+    st.metric(T["unresolved_high"], int(((live["Risk"] == "High") & ~live["Status"].isin(RESOLVED)).sum()),
+              help=T["unresolved_high_help"])
     st.divider()
-    st.subheader("Filters")
-    f_domain = st.multiselect("Domain", list(dict.fromkeys(live["Domain"])))
-    f_owner = st.multiselect("Owner", sorted(live["Owner"].unique()))
-    f_risk = st.multiselect("Risk", ["High", "Medium", "Low"])
-    f_status = st.multiselect("Status", STATUSES)
+    hide_resolved = st.toggle(T["hide_resolved"], value=True, help=T["hide_resolved_help"], key="hide_resolved")
+    st.subheader(T["filters"])
+    domain_order = list(dict.fromkeys(live["Domain"]))
+    domain_label = dict(zip(live["Domain"], live["Domain (shown)"]))
+    f_domain = st.multiselect(T["domain"], domain_order, format_func=lambda d: domain_label.get(d, d), key="f_domain")
+    f_owner = st.multiselect(T["owner"], sorted(live["Owner"].unique()), format_func=v, key="f_owner")
+    f_risk = st.multiselect(T["risk"], ["High", "Medium", "Low"], format_func=v, key="f_risk")
+    f_status = st.multiselect(T["status"], STATUSES, format_func=v, key="f_status")
 
 view = live
 if f_domain:
@@ -77,106 +124,141 @@ if f_status:
     view = view[view["Status"].isin(f_status)]
 
 # ---------------- header ----------------
-st.title("Cybersecurity Audit Checklist")
-st.markdown("**Client:** Cedarline Health Group (fictional) · **Standards:** HIPAA Security Rule & Breach "
-            "Notification Rule (45 CFR Part 164), NIST CSF 2.0, NIST SP 800-66r2, HHS HPH CPGs · "
-            "**Prepared by:** BINF 711 consulting team, Winter 2026")
+st.title(T["page_title"])
+st.markdown(T["header"])
 
-tab_check, tab_prio, tab_about = st.tabs(["📋 Checklist", "🚩 Prioritized Open Items", "ℹ️ About & Sources"])
+tab_check, tab_prio, tab_dash, tab_about = st.tabs([T["tab_check"], T["tab_prio"], T["tab_dash"], T["tab_about"]])
+
+
+def pill(value: str, color: str, hover: str = "") -> str:
+    title = f' title="{html.escape(hover)}"' if hover else ""
+    return f'<span class="pill" style="background:{color}"{title}>{html.escape(value)}</span>'
+
 
 # ---------------- checklist ----------------
 with tab_check:
     if view.empty:
-        st.info("No items match the filters.")
+        st.info(T["no_match"])
+    shown_any = False
     for domain, items in view.groupby("Domain", sort=False):
         resolved_here = int(items["Status"].isin(RESOLVED).sum())
-        st.subheader(f"{domain}  ·  {resolved_here}/{len(items)} resolved")
-        for _, r in items.iterrows():
+        to_show = items[~items["Status"].isin(RESOLVED)] if hide_resolved else items
+        st.subheader(f"{domain_label.get(domain, domain)}  ·  {resolved_here}/{len(items)} {T['resolved_short']}")
+        st.progress(resolved_here / len(items))
+        for _, r in to_show.iterrows():
+            shown_any = True
             iid = r["ID"]
             status = st.session_state[f"status_{iid}"]
-            risk_tag = f":{RISK_COLOR.get(r['Risk'], 'gray')}[**{r['Risk']}**]"
-            title = f"{STATUS_ICON.get(status, '')} **{iid}** · {r['TL;DR']}"
+            title = f"{STATUS_ICON.get(status, '')} **{iid}** · {txt(r, 'TL;DR')}"
             with st.expander(title):
-                st.markdown(f"#### ❓ {r['Audit Question']}")
-                if r["Follow-up Probe"]:
-                    st.markdown(f"**Follow-up probe:** _{r['Follow-up Probe']}_")
-                m1, m2, m3, m4 = st.columns(4)
-                m1.markdown(f"**Risk:** {risk_tag}")
-                m2.markdown(f"**Urgency:** {r['Urgency']}")
-                m3.markdown(f"**Patient safety:** {r['Patient Safety Impact'] or '—'}")
-                m4.markdown(f"**Priority score:** {r['Priority Score']}")
+                st.markdown(f"#### ❓ {txt(r, 'Audit Question')}")
+                probe = txt(r, "Follow-up Probe")
+                if probe:
+                    st.markdown(f"**{T['probe']}:** _{probe}_")
+
+                badges = [
+                    f"<b>{T['risk']}:</b> " + pill(v(r["Risk"]), RISK_HEX.get(r["Risk"], "#6b7280")),
+                    f"<b>{T['urgency']}:</b> {html.escape(v(r['Urgency']))}",
+                    f"<b>{T['safety']}:</b> {html.escape(v(r['Patient Safety Impact']) or '—')}",
+                    f"<b>{T['score']}:</b> <span class='hint' title=\"{html.escape(T['score_hover'])}\">"
+                    f"{r['Priority Score']}</span>",
+                ]
+                st.markdown(" &nbsp;·&nbsp; ".join(badges), unsafe_allow_html=True)
 
                 left, right = st.columns(2)
                 with left:
-                    st.markdown("**Standard & Control**")
-                    st.markdown("\n".join(f"- {b}" for b in bullets(r["Standard & Control"])))
+                    st.markdown(f"**{T['std']}**")
+                    st.markdown("\n".join(f"- {b}" for b in bullets(txt(r, "Standard & Control"))))
                     links = source_links(r["Standard & Control"])
                     if links:
-                        st.markdown("**Source text:** " + " · ".join(f"[{lbl}]({url})" for lbl, url in links))
-                    st.markdown(f"**Interview target:** {r['Interview Target'] or '—'}")
-                    st.markdown(f"**Owner (our team):** {r['Owner']}")
+                        st.markdown(f"**{T['source']}:** " + " · ".join(f"[{lbl}]({url})" for lbl, url in links))
+                    entries = explain(r["Standard & Control"])
+                    if entries:
+                        with st.popover(T["explain_btn"]):
+                            st.caption(T["explain_note"])
+                            for code, text, kind in entries:
+                                tag = (f" _({T['csf_verbatim']})_" if kind == "csf"
+                                       else f" _({T['csf_summary']})_" if kind == "csf-summary" else "")
+                                st.markdown(f"**{code}**{tag}  \n{text}")
+                    st.markdown(f"**{T['interview']}:** {txt(r, 'Interview Target') or '—'}")
+                    st.markdown(f"**{T['our_owner']}:** {v(r['Owner'])}")
                 with right:
-                    st.markdown("**Associated Action Items**")
-                    st.markdown("\n".join(f"- {b}" for b in bullets(r["Associated Action Items"])))
-                    if r["Evidence to Request"]:
-                        st.markdown(f"**Evidence to request:** {r['Evidence to Request']}")
-                st.markdown(f"**Justification:** {r['Justification']}")
+                    st.markdown(f"**{T['actions']}**")
+                    st.markdown("\n".join(f"- {b}" for b in bullets(txt(r, "Associated Action Items"))))
+                    ev = txt(r, "Evidence to Request")
+                    if ev:
+                        st.markdown(f"**{T['evidence']}:** {ev}")
+                st.markdown(f"**{T['why']}:** {txt(r, 'Justification')}")
 
                 s1, s2 = st.columns([1, 3])
-                s1.selectbox("Status", STATUSES, key=f"status_{iid}")
-                s2.text_area("Audit notes / findings", key=f"notes_{iid}", height=80,
-                             placeholder="What did the client say or show?")
+                wk_s, wk_n = f"w_status_{iid}", f"w_notes_{iid}"
+                st.session_state[wk_s] = st.session_state[f"status_{iid}"]
+                st.session_state[wk_n] = st.session_state[f"notes_{iid}"]
+                s1.selectbox(T["status"], STATUSES, format_func=v, key=wk_s,
+                             on_change=_sync, args=(f"status_{iid}", wk_s))
+                s2.text_area(T["notes"], key=wk_n, height=80, placeholder=T["notes_ph"],
+                             on_change=_sync, args=(f"notes_{iid}", wk_n))
+    if not view.empty and not shown_any:
+        st.success(T["all_hidden"])
+
+
+def localize(table: pd.DataFrame) -> pd.DataFrame:
+    out = table.copy()
+    if L == "ar":
+        by_id = live.set_index("ID")
+        for col in ["Domain", "TL;DR", "Associated Action Items"]:
+            if col in out.columns:
+                out[col] = [txt(by_id.loc[i], col) for i in out["ID"]]
+        for col in ["Risk", "Urgency", "Patient Safety Impact", "Owner", "Status"]:
+            if col in out.columns:
+                out[col] = out[col].map(v)
+    return out.rename(columns=T["col"])
+
 
 # ---------------- prioritized ----------------
 with tab_prio:
     roadmap = prioritized(live)
-    st.markdown("Every item **not** marked Completed or N/A, ranked by **Priority Score = Risk × Urgency "
-                "(+1 if the gap could affect patient safety)**. This is the remediation roadmap "
-                "handed to the client at the end of the session.")
+    st.markdown(T["prio_intro"])
     if roadmap.empty:
-        st.success("All items are resolved.")
+        st.success(T["all_resolved"])
     else:
-        st.dataframe(roadmap, hide_index=True, use_container_width=True,
-                     column_config={"Associated Action Items": st.column_config.TextColumn(width="large"),
-                                    "TL;DR": st.column_config.TextColumn(width="medium")})
-        st.download_button("⬇️ Download roadmap (CSV)", roadmap.to_csv(index=False).encode("utf-8-sig"),
+        st.markdown(f"#### {T['top3']}")
+        cols = st.columns(3)
+        by_id = live.set_index("ID")
+        for col, (_, r) in zip(cols, roadmap.head(3).iterrows()):
+            with col.container(border=True):
+                st.markdown(f"**#{r['Rank']} · {r['ID']}**  \n{txt(by_id.loc[r['ID']], 'TL;DR')}")
+                st.markdown(pill(v(r["Risk"]), RISK_HEX.get(r["Risk"], "#6b7280"))
+                            + f" &nbsp; {html.escape(v(r['Urgency']))} &nbsp; "
+                            + f"<span class='hint' title=\"{html.escape(T['score_hover'])}\">"
+                              f"{T['score']}: {r['Priority Score']}</span>", unsafe_allow_html=True)
+        shown = localize(roadmap)
+        st.dataframe(shown, hide_index=True, use_container_width=True,
+                     column_config={T["col"]["Associated Action Items"]: st.column_config.TextColumn(width="large"),
+                                    T["col"]["TL;DR"]: st.column_config.TextColumn(width="medium")})
+        st.download_button(T["dl_roadmap"], shown.to_csv(index=False).encode("utf-8-sig"),
                            file_name="cedarline_prioritized_open_items.csv", mime="text/csv")
-    st.download_button("⬇️ Download full checklist with today's statuses (CSV)",
-                       live.to_csv(index=False).encode("utf-8-sig"),
+    full = live.drop(columns=[c for c in live.columns if c.endswith("(AR)") or c == "Domain (shown)"])
+    st.download_button(T["dl_full"], full.to_csv(index=False).encode("utf-8-sig"),
                        file_name="cedarline_checklist_session.csv", mime="text/csv")
+
+# ---------------- overview ----------------
+with tab_dash:
+    unresolved = live[~live["Status"].isin(RESOLVED)]
+    risks = ["High", "Medium", "Low"]
+    counts = (unresolved.groupby(["Domain (shown)", "Risk"]).size().unstack(fill_value=0)
+              .reindex(columns=risks, fill_value=0))
+    counts = counts.reindex([domain_label[d] for d in domain_order], fill_value=0)
+    counts.columns = [v(c) for c in counts.columns]
+    st.markdown(f"#### {T['dash_open_by_domain']}")
+    st.bar_chart(counts, color=[RISK_HEX[r] for r in risks], horizontal=True)
+    st.markdown(f"#### {T['dash_progress']}")
+    for d in domain_order:
+        part = live[live["Domain"] == d]
+        n_done = int(part["Status"].isin(RESOLVED).sum())
+        st.progress(n_done / len(part), text=f"{domain_label[d]}: {n_done}/{len(part)}")
 
 # ---------------- about ----------------
 with tab_about:
-    st.markdown("""
-### Client scenario (fictional)
-Cedarline Health Group runs 3 hospitals and 14 outpatient clinics in the US (a HIPAA covered entity), with about
-4,200 workforce members. Key facts that shape this audit: one shared EHR; cloud-hosted PACS imaging; a telehealth
-service; a cardiac remote patient-monitoring program with devices in patients' homes; an outsourced IT help desk;
-and 8 Brookfield clinics acquired last year that still run on separate IT.
-
-### Scoring
-| Field | Values |
-|---|---|
-| Risk / Severity | High = 3, Medium = 2, Low = 1 |
-| Urgency | Immediate = 4, 1–2 Weeks = 3, 1–3 Months = 2, 3–6 Months = 1 |
-| Patient Safety Impact | Yes adds +1 |
-| **Priority Score** | Risk × Urgency (+1), maximum 13 |
-
-**Status values:** Open = gap confirmed · Partially met = some evidence, gaps remain · Completed = client showed
-evidence and we agree it is met · N/A = does not apply.
-
-### Standards used
-- **HIPAA Security Rule**: 45 CFR Part 164, Subpart C (§§164.302–164.318), the rule currently in force. [eCFR](https://www.ecfr.gov/current/title-45/subtitle-A/subchapter-C/part-164/subpart-C)
-- **HIPAA Breach Notification Rule**: 45 CFR Part 164, Subpart D (§§164.400–164.414). [eCFR](https://www.ecfr.gov/current/title-45/subtitle-A/subchapter-C/part-164/subpart-D)
-- **NIST Cybersecurity Framework 2.0**: NIST CSWP 29 (Feb 2024); subcategory IDs are in Appendix A. [PDF](https://nvlpubs.nist.gov/nistpubs/CSWP/NIST.CSWP.29.pdf)
-- **NIST SP 800-66 Rev. 2**: Implementing the HIPAA Security Rule (Feb 2024); Section 5 key activities, Appendix D crosswalk. [PDF](https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-66r2.pdf)
-- **HHS HPH Cybersecurity Performance Goals**: 10 Essential + 10 Enhanced voluntary goals (Jan 2024). [HHS](https://hhscyber.hhs.gov/cybersecurity-performance-goals.html)
-- **HHS HC3 Sector Alert**: Social Engineering Attacks Targeting IT Help Desks in the Health Sector (Apr 2024). [PDF](https://www.hhs.gov/sites/default/files/help-desk-social-engineering-sector-alert-tlpclear.pdf)
-
-**Required vs. Addressable:** under §164.306(d)(3) an Addressable specification must be implemented if reasonable
-and appropriate; otherwise the entity documents why and implements an equivalent alternative if reasonable and appropriate.
-
-**Proposed HIPAA update:** HHS proposed a major Security Rule update on Jan 6, 2025. It is not final, so this
-checklist cites the rule currently in force.
-""")
-    st.caption("Statuses and notes entered here last for this browser session. Use the download buttons to keep them.")
+    st.markdown(ABOUT[L])
+    st.caption(T["session_note"])
