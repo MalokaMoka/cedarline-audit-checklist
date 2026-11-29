@@ -4,6 +4,7 @@ Run locally:  streamlit run app.py
 Data:         checklist.xlsx (the Excel export of the team's sheet, with the 'Checklist' and 'Arabic' tabs).
               Replace that file to update content.
 """
+import hashlib
 import html
 import tempfile
 from pathlib import Path
@@ -73,7 +74,8 @@ if uploaded is not None:
     tmp.write_bytes(uploaded.getvalue())
     df = _load(str(tmp), uploaded.name + str(uploaded.size))
 else:
-    df = _load(str(DATA_FILE), "default")
+    # The cache key is the file's content fingerprint, so a newly uploaded checklist.xlsx is always re-read.
+    df = _load(str(DATA_FILE), hashlib.md5(DATA_FILE.read_bytes()).hexdigest())
 
 # Live status and notes for this browser session. Stored under keys that are NOT widget keys,
 # so hiding an item (or filtering it out) never resets what was entered.
