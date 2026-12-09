@@ -19,12 +19,15 @@ URGENCY_POINTS = {"Immediate": 4, "1–2 Weeks": 3, "1–3 Months": 2, "3–6 Mo
 STATUSES = ["Not Assessed", "Open", "Partially met", "Completed", "N/A"]
 RESOLVED = {"Completed", "N/A"}          # hidden from the checklist when "Hide completed" is on
 GAPS = {"Open", "Partially met"}          # confirmed gaps: the only items on the prioritized roadmap
+# What the law says about each item's core control (see the About tab for the rule used).
+LEGAL_BASES = ["HIPAA Required", "HIPAA Addressable", "Recommended practice"]
 
 # Column names exactly as they appear in the "Checklist" sheet header row.
 REQUIRED = ["ID", "Domain", "Status", "TL;DR", "Audit Question", "Risk", "Urgency",
             "Standard & Control", "Associated Action Items", "Justification", "Owner"]
 OPTIONAL = ["Interview Target", "Evidence to Request", "Follow-up Probe",
-            "Patient Safety Impact", "Audit Notes / Findings"]
+            "Patient Safety Impact", "Audit Notes / Findings",
+            "Legal Basis", "HIPAA Actually Requires", "Beyond HIPAA (Recommended)"]
 
 
 def _norm_dash(s: str) -> str:
@@ -106,7 +109,8 @@ def explain(standards_text: str) -> list[tuple[str, str, str]]:
 
 
 TEXT_COLS = ["Domain", "TL;DR", "Audit Question", "Standard & Control", "Associated Action Items",
-             "Justification", "Interview Target", "Evidence to Request", "Follow-up Probe"]
+             "Justification", "Interview Target", "Evidence to Request", "Follow-up Probe",
+             "HIPAA Actually Requires", "Beyond HIPAA (Recommended)"]
 
 
 def _read_arabic(xls: pd.ExcelFile) -> pd.DataFrame | None:
@@ -173,5 +177,5 @@ def prioritized(df: pd.DataFrame) -> pd.DataFrame:
     open_items = open_items.sort_values(["_urgency", "Priority Score", "_order"], ascending=[False, False, True])
     open_items.insert(0, "Rank", range(1, len(open_items) + 1))
     cols = ["Rank", "ID", "Domain", "TL;DR", "Risk", "Urgency", "Patient Safety Impact",
-            "Priority Score", "Owner", "Status", "Associated Action Items", "Audit Notes / Findings"]
+            "Priority Score", "Legal Basis", "Owner", "Status", "Associated Action Items", "Audit Notes / Findings"]
     return open_items[cols]

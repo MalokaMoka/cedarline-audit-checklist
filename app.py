@@ -12,12 +12,14 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 
-from core import (GAPS, RESOLVED, STATUSES, bullets, explain, load_checklist, prioritized, priority,
+from core import (GAPS, LEGAL_BASES, RESOLVED, STATUSES, bullets, explain, load_checklist, prioritized, priority,
                   source_links)
 from i18n import ABOUT, UI, VALUES
 
 DATA_FILE = Path(__file__).parent / "checklist.xlsx"
 RISK_HEX = {"High": "#dc2626", "Medium": "#d97706", "Low": "#16a34a"}
+LEGAL_STYLE = {"HIPAA Required": ("⚖️", "#1e3a8a"), "HIPAA Addressable": ("⚖️", "#0f766e"),
+               "Recommended practice": ("💡", "#6b7280")}
 STATUS_ICON = {"Not Assessed": "⬜", "Open": "🟠", "Partially met": "🟡", "Completed": "✅", "N/A": "⚪"}
 
 st.set_page_config(page_title="Cedarline Health Group: Cybersecurity Audit", page_icon="🏥", layout="wide")
@@ -115,6 +117,7 @@ with st.sidebar:
     f_owner = st.multiselect(T["owner"], sorted(live["Owner"].unique()), format_func=v, key="f_owner")
     f_risk = st.multiselect(T["risk"], ["High", "Medium", "Low"], format_func=v, key="f_risk")
     f_status = st.multiselect(T["status"], STATUSES, format_func=v, key="f_status")
+    f_legal = st.multiselect(T["legal"], LEGAL_BASES, format_func=v, key="f_legal", help=T["legal_filter_help"])
 
 view = live
 if f_domain:
@@ -125,6 +128,8 @@ if f_risk:
     view = view[view["Risk"].isin(f_risk)]
 if f_status:
     view = view[view["Status"].isin(f_status)]
+if f_legal:
+    view = view[view["Legal Basis"].isin(f_legal)]
 
 # ---------------- header ----------------
 st.title(T["page_title"])
@@ -136,6 +141,13 @@ tab_check, tab_prio, tab_dash, tab_about = st.tabs([T["tab_check"], T["tab_prio"
 def pill(value: str, color: str, hover: str = "") -> str:
     title = f' title="{html.escape(hover)}"' if hover else ""
     return f'<span class="pill" style="background:{color}"{title}>{html.escape(value)}</span>'
+
+
+def legal_pill(basis: str) -> str:
+    if not basis:
+        return ""
+    icon, color = LEGAL_STYLE.get(basis, ("", "#6b7280"))
+    return pill(f"{icon} {v(basis)}", color, T["legal_hover"].get(basis, ""))
 
 
 # ---------------- checklist ----------------
@@ -166,7 +178,16 @@ with tab_check:
                     f"<b>{T['score']}:</b> <span class='hint' title=\"{html.escape(T['score_hover'])}\">"
                     f"{r['Priority Score']}</span>",
                 ]
+                if r.get("Legal Basis"):
+                    badges.insert(0, f"<b>{T['legal']}:</b> " + legal_pill(r["Legal Basis"]))
                 st.markdown(" &nbsp;·&nbsp; ".join(badges), unsafe_allow_html=True)
+                law, beyond = txt(r, "HIPAA Actually Requires"), txt(r, "Beyond HIPAA (Recommended)")
+                if law or beyond:
+                    with st.container(border=True):
+                        if law:
+                            st.markdown(f"⚖️ **{T['law_says']}:** {law}")
+                        if beyond:
+                            st.markdown(f"💡 **{T['beyond']}:** {beyond}")
 
                 left, right = st.columns(2)
                 with left:
@@ -212,7 +233,7 @@ def localize(table: pd.DataFrame) -> pd.DataFrame:
         for col in ["Domain", "TL;DR", "Associated Action Items"]:
             if col in out.columns:
                 out[col] = [txt(by_id.loc[i], col) for i in out["ID"]]
-        for col in ["Risk", "Urgency", "Patient Safety Impact", "Owner", "Status"]:
+        for col in ["Risk", "Urgency", "Patient Safety Impact", "Owner", "Status", "Legal Basis"]:
             if col in out.columns:
                 out[col] = out[col].map(v)
     return out.rename(columns=T["col"])
@@ -258,6 +279,12 @@ with tab_dash:
     counts.columns = [v(c) for c in counts.columns]
     st.markdown(f"#### {T['dash_open_by_domain']}")
     st.bar_chart(counts, color=[RISK_HEX[r] for r in risks], horizontal=True)
+    st.markdown(f"#### {T['dash_legal']}")
+    st.caption(T["dash_legal_note"])
+    lc = st.columns(len(LEGAL_BASES))
+    for col, basis in zip(lc, LEGAL_BASES):
+        col.metric(f"{LEGAL_STYLE[basis][0]} {v(basis)}", int((unresolved["Legal Basis"] == basis).sum()),
+                   help=T["legal_hover"][basis])
     st.markdown(f"#### {T['dash_progress']}")
     for d in domain_order:
         part = live[live["Domain"] == d]

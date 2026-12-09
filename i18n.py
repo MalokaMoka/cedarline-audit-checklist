@@ -38,9 +38,20 @@ UI = {
         "dl_roadmap": "⬇️ Download roadmap (CSV)", "dl_full": "⬇️ Download full checklist with today's statuses (CSV)",
         "dash_open_by_domain": "Confirmed gaps by domain and risk",
         "dash_progress": "Assessment progress by domain",
+        "legal": "Legal basis",
+        "legal_filter_help": "Show only items the law requires, or only recommended practices.",
+        "legal_hover": {
+            "HIPAA Required": "Named in HIPAA as Required, or a HIPAA standard that must be met. Not doing it is non-compliance.",
+            "HIPAA Addressable": "Named in HIPAA as Addressable: implement it if reasonable and appropriate, otherwise document why and use an equivalent alternative (§164.306(d)(3)). Not optional.",
+            "Recommended practice": "Not named in the current HIPAA text. A NIST / HHS recommendation that helps meet a HIPAA standard.",
+        },
+        "law_says": "What HIPAA actually requires",
+        "beyond": "Beyond HIPAA (recommended)",
+        "dash_legal": "Confirmed gaps by legal basis",
+        "dash_legal_note": "Separates compliance gaps (the law requires them) from recommended improvements.",
         "session_note": "Statuses and notes last for this browser session. Use the download buttons to keep them.",
         "col": {"Rank": "Rank", "ID": "ID", "Domain": "Domain", "TL;DR": "TL;DR", "Risk": "Risk", "Urgency": "Urgency",
-                "Patient Safety Impact": "Patient Safety", "Priority Score": "Score", "Owner": "Owner", "Status": "Status",
+                "Patient Safety Impact": "Patient Safety", "Priority Score": "Score", "Legal Basis": "Legal Basis", "Owner": "Owner", "Status": "Status",
                 "Associated Action Items": "Action Items", "Audit Notes / Findings": "Notes"},
     },
     "ar": {
@@ -80,9 +91,20 @@ UI = {
         "dl_roadmap": "⬇️ تنزيل خارطة الطريق (CSV)", "dl_full": "⬇️ تنزيل القائمة كاملة بحالات اليوم (CSV)",
         "dash_open_by_domain": "الفجوات المؤكدة حسب المجال والخطورة",
         "dash_progress": "تقدم التقييم حسب المجال",
+        "legal": "الأساس القانوني",
+        "legal_filter_help": "اعرض البنود التي يشترطها القانون فقط، أو الممارسات الموصى بها فقط.",
+        "legal_hover": {
+            "HIPAA Required": "مذكور في HIPAA كمطلب إلزامي، أو معيار في HIPAA يجب الالتزام به. عدم تطبيقه يعني عدم الامتثال.",
+            "HIPAA Addressable": "مذكور في HIPAA كمواصفة قابلة للتقييم: تُطبَّق إذا كانت معقولة ومناسبة، وإلا يُوثَّق السبب ويُستخدم بديل مكافئ (§164.306(d)(3)). ليست اختيارية.",
+            "Recommended practice": "غير مذكور في نص HIPAA الحالي. توصية من NIST أو HHS تساعد على الوفاء بأحد معايير HIPAA.",
+        },
+        "law_says": "ما يشترطه HIPAA فعليًا",
+        "beyond": "ما بعد HIPAA (موصى به)",
+        "dash_legal": "الفجوات المؤكدة حسب الأساس القانوني",
+        "dash_legal_note": "يفصل بين فجوات الامتثال (التي يشترطها القانون) والتحسينات الموصى بها.",
         "session_note": "تبقى الحالات والملاحظات طوال جلسة المتصفح هذه. استخدم أزرار التنزيل لحفظها.",
         "col": {"Rank": "الترتيب", "ID": "الرمز", "Domain": "المجال", "TL;DR": "الملخص", "Risk": "الخطورة", "Urgency": "الإلحاح",
-                "Patient Safety Impact": "سلامة المرضى", "Priority Score": "الدرجة", "Owner": "المسؤول", "Status": "الحالة",
+                "Patient Safety Impact": "سلامة المرضى", "Priority Score": "الدرجة", "Legal Basis": "الأساس القانوني", "Owner": "المسؤول", "Status": "الحالة",
                 "Associated Action Items": "الإجراءات", "Audit Notes / Findings": "الملاحظات"},
     },
 }
@@ -93,6 +115,8 @@ VALUES = {
         "High": "عالية", "Medium": "متوسطة", "Low": "منخفضة",
         "Immediate": "فوري", "1–2 Weeks": "خلال 1–2 أسبوع", "1–3 Months": "خلال 1–3 أشهر", "3–6 Months": "خلال 3–6 أشهر",
         "Yes": "نعم", "No": "لا",
+        "HIPAA Required": "إلزامي في HIPAA", "HIPAA Addressable": "قابل للتقييم في HIPAA (Addressable)",
+        "Recommended practice": "ممارسة موصى بها",
         "Malak Alaa": "ملك علاء", "Berry Hassan": "بيري حسن", "Sarah Mohamed": "سارة محمد", "Yasmeen Farid": "ياسمين فريد",
     }
 }
@@ -127,11 +151,23 @@ the prioritized roadmap; items still Not Assessed at the end are listed separate
 - **HHS HPH Cybersecurity Performance Goals**: 10 Essential + 10 Enhanced voluntary goals (Jan 2024). [HHS](https://hhscyber.hhs.gov/cybersecurity-performance-goals.html)
 - **HHS HC3 Sector Alert**: Social Engineering Attacks Targeting IT Help Desks in the Health Sector (Apr 2024). [PDF](https://www.hhs.gov/sites/default/files/help-desk-social-engineering-sector-alert-tlpclear.pdf)
 
-**Required vs. Addressable:** under §164.306(d)(3) an Addressable specification must be implemented if reasonable
-and appropriate; otherwise the entity documents why and implements an equivalent alternative if reasonable and appropriate.
+### Legal requirement vs. recommended practice
+Every item has a **Legal basis** label, describing the core control its audit question asks about:
 
-**Proposed HIPAA update:** HHS proposed a major Security Rule update on Jan 6, 2025. It is not final, so this
-checklist cites the rule currently in force.
+| Label | Meaning |
+|---|---|
+| ⚖️ **HIPAA Required** | A Required implementation specification, a HIPAA standard with no separate specifications (the standard itself must be met, §164.306(c)), or a Breach Notification / business associate contract rule. Not doing it is non-compliance. |
+| ⚖️ **HIPAA Addressable** | An Addressable specification. **Addressable does not mean optional**: under §164.306(d)(3) it must be implemented if reasonable and appropriate; otherwise the entity documents why and implements an equivalent alternative if reasonable and appropriate. |
+| 💡 **Recommended practice** | Not named in the current HIPAA text. A NIST CSF 2.0 / HHS CPG recommendation that helps meet the HIPAA standard cited (for example MFA, network segmentation, EDR, penetration testing). |
+
+Each item also shows **What HIPAA actually requires** and what it asks **Beyond HIPAA (recommended)**, so a control is never
+presented as a legal mandate when it is a best practice. NIST CSF 2.0 describes outcomes, not mandatory methods, and the
+HHS CPGs are voluntary goals; neither replaces HIPAA.
+
+**Proposed HIPAA update:** HHS proposed a major Security Rule update on Jan 6, 2025 (it would require, for example, MFA,
+encryption, network segmentation, anti-malware, vulnerability scans and penetration tests). It is not final, and HHS's
+2026 regulatory agenda moved final action to July 2027 at the earliest, so this checklist cites the rule currently in force.
+[HHS fact sheet](https://www.hhs.gov/hipaa/for-professionals/security/hipaa-security-rule-nprm/factsheet/index.html)
 """,
     "ar": """
 ### سيناريو العميل (افتراضي)
@@ -162,10 +198,21 @@ checklist cites the rule currently in force.
 - **أهداف HHS للأداء الأمني في القطاع الصحي**: ‏10 أهداف أساسية و10 متقدمة طوعية (يناير 2024). [HHS](https://hhscyber.hhs.gov/cybersecurity-performance-goals.html)
 - **تنبيه HHS HC3 للقطاع**: هجمات الهندسة الاجتماعية التي تستهدف مكاتب الدعم الفني في القطاع الصحي (أبريل 2024). [PDF](https://www.hhs.gov/sites/default/files/help-desk-social-engineering-sector-alert-tlpclear.pdf)
 
-**«إلزامي» مقابل «قابل للتقييم»:** وفق §164.306(d)(3) يجب تطبيق المواصفة «القابلة للتقييم» إذا كانت معقولة ومناسبة؛
-وإلا توثّق الجهة سبب عدم التطبيق وتطبّق بديلًا مكافئًا إن كان معقولًا ومناسبًا.
+### المطلب القانوني مقابل الممارسة الموصى بها
+لكل بند تصنيف **«الأساس القانوني»** يصف الضابط الأساسي الذي يسأل عنه سؤال التدقيق:
 
-**التحديث المقترح لـ HIPAA:** اقترحت HHS تحديثًا كبيرًا لقاعدة الأمن في 6 يناير 2025، ولم يصبح نهائيًا بعد، لذا تستند هذه
-القائمة إلى القاعدة السارية حاليًا.
+| التصنيف | المعنى |
+|---|---|
+| ⚖️ **إلزامي في HIPAA** | مواصفة تنفيذ إلزامية، أو معيار في HIPAA ليس له مواصفات منفصلة (فيجب الالتزام بالمعيار نفسه، §164.306(c))، أو قاعدة من قواعد الإبلاغ عن الاختراقات أو عقود شركاء الأعمال. عدم تطبيقه يعني عدم الامتثال. |
+| ⚖️ **قابل للتقييم في HIPAA (Addressable)** | مواصفة قابلة للتقييم. **وهي ليست اختيارية**: وفق §164.306(d)(3) يجب تطبيقها إذا كانت معقولة ومناسبة؛ وإلا توثّق الجهة السبب وتطبّق بديلًا مكافئًا إن كان معقولًا ومناسبًا. |
+| 💡 **ممارسة موصى بها** | غير مذكورة في نص HIPAA الحالي. توصية من NIST CSF 2.0 أو أهداف HHS (CPG) تساعد على الوفاء بمعيار HIPAA المذكور (مثل MFA وتقسيم الشبكة وEDR واختبار الاختراق). |
+
+ويعرض كل بند أيضًا **ما يشترطه HIPAA فعليًا** و**ما بعد HIPAA (موصى به)**، حتى لا تُقدَّم أي ممارسة جيدة على أنها إلزام قانوني.
+فإطار NIST CSF 2.0 يصف نتائج لا طرقًا إلزامية، وأهداف HHS طوعية؛ ولا يحل أي منهما محل HIPAA.
+
+**التحديث المقترح لـ HIPAA:** اقترحت HHS تحديثًا كبيرًا لقاعدة الأمن في 6 يناير 2025 (سيشترط مثلًا MFA والتشفير وتقسيم
+الشبكة والحماية من البرمجيات الخبيثة وفحص الثغرات واختبار الاختراق). لم يصبح نهائيًا، وقد أجّلت أجندة HHS التنظيمية لعام 2026
+الإجراء النهائي إلى يوليو 2027 على الأقل، لذا تستند هذه القائمة إلى القاعدة السارية حاليًا.
+[صفحة HHS التعريفية](https://www.hhs.gov/hipaa/for-professionals/security/hipaa-security-rule-nprm/factsheet/index.html)
 """,
 }
