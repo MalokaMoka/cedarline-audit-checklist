@@ -45,6 +45,7 @@ UI = {
             "HIPAA Addressable": "Named in HIPAA as Addressable: implement it if reasonable and appropriate, otherwise document why and use an equivalent alternative (§164.306(d)(3)). Not optional.",
             "Recommended practice": "Not named in the current HIPAA text. A NIST / HHS recommendation that helps meet a HIPAA standard.",
         },
+        "incident_src": "Incident source (official testimony)",
         "law_says": "What HIPAA actually requires",
         "beyond": "Beyond HIPAA (recommended)",
         "dash_legal": "Confirmed gaps by legal basis",
@@ -98,6 +99,7 @@ UI = {
             "HIPAA Addressable": "مذكور في HIPAA كمواصفة قابلة للتقييم: تُطبَّق إذا كانت معقولة ومناسبة، وإلا يُوثَّق السبب ويُستخدم بديل مكافئ (§164.306(d)(3)). ليست اختيارية.",
             "Recommended practice": "غير مذكور في نص HIPAA الحالي. توصية من NIST أو HHS تساعد على الوفاء بأحد معايير HIPAA.",
         },
+        "incident_src": "مصدر الحادثة (شهادة رسمية)",
         "law_says": "ما يشترطه HIPAA فعليًا",
         "beyond": "ما بعد HIPAA (موصى به)",
         "dash_legal": "الفجوات المؤكدة حسب الأساس القانوني",
@@ -150,6 +152,7 @@ the prioritized roadmap; items still Not Assessed at the end are listed separate
 - **NIST SP 800-66 Rev. 2**: Implementing the HIPAA Security Rule (Feb 2024); Section 5 key activities, Appendix D crosswalk. [PDF](https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-66r2.pdf)
 - **HHS HPH Cybersecurity Performance Goals**: 10 Essential + 10 Enhanced voluntary goals (Jan 2024). [HHS](https://hhscyber.hhs.gov/cybersecurity-performance-goals.html)
 - **HHS HC3 Sector Alert**: Social Engineering Attacks Targeting IT Help Desks in the Health Sector (Apr 2024). [PDF](https://www.hhs.gov/sites/default/files/help-desk-social-engineering-sector-alert-tlpclear.pdf)
+- **Real-incident sources (Change Healthcare, 2024)**, used for IAM-02, GOV-08 and VEN-02: UnitedHealth CEO Andrew Witty's official testimony that attackers used compromised credentials on a Change Healthcare Citrix portal without multi-factor authentication. [Written testimony, House Energy & Commerce, May 1, 2024 (PDF)](https://docs.house.gov/meetings/IF/IF02/20240501/117242/HHRG-118-IF02-Wstate-WittyS-20240501-U5.pdf) · [Senate Finance hearing transcript (GovInfo)](https://www.govinfo.gov/content/pkg/CHRG-118shrg63595/html/CHRG-118shrg63595.htm)
 
 ### Legal requirement vs. recommended practice
 Every item has a **Legal basis** label, describing the core control its audit question asks about:
@@ -197,6 +200,7 @@ encryption, network segmentation, anti-malware, vulnerability scans and penetrat
 - **دليل NIST SP 800-66 الإصدار 2**: تطبيق قاعدة الأمن في HIPAA (فبراير 2024)؛ الأنشطة الرئيسية في القسم 5 وجدول المطابقة في الملحق D. [PDF](https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-66r2.pdf)
 - **أهداف HHS للأداء الأمني في القطاع الصحي**: ‏10 أهداف أساسية و10 متقدمة طوعية (يناير 2024). [HHS](https://hhscyber.hhs.gov/cybersecurity-performance-goals.html)
 - **تنبيه HHS HC3 للقطاع**: هجمات الهندسة الاجتماعية التي تستهدف مكاتب الدعم الفني في القطاع الصحي (أبريل 2024). [PDF](https://www.hhs.gov/sites/default/files/help-desk-social-engineering-sector-alert-tlpclear.pdf)
+- **مصادر الحادثة الحقيقية (Change Healthcare، 2024)**، مستخدمة في IAM-02 وGOV-08 وVEN-02: الشهادة الرسمية للرئيس التنفيذي لـ UnitedHealth أندرو ويتي بأن المهاجمين استخدموا بيانات دخول مخترقة على بوابة Citrix لدى Change Healthcare لم تكن عليها المصادقة متعددة العوامل. [الشهادة المكتوبة أمام لجنة الطاقة والتجارة بمجلس النواب، 1 مايو 2024 (PDF)](https://docs.house.gov/meetings/IF/IF02/20240501/117242/HHRG-118-IF02-Wstate-WittyS-20240501-U5.pdf) · [محضر جلسة لجنة المالية بمجلس الشيوخ (GovInfo)](https://www.govinfo.gov/content/pkg/CHRG-118shrg63595/html/CHRG-118shrg63595.htm)
 
 ### المطلب القانوني مقابل الممارسة الموصى بها
 لكل بند تصنيف **«الأساس القانوني»** يصف الضابط الأساسي الذي يسأل عنه سؤال التدقيق:

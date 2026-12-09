@@ -12,7 +12,7 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 
-from core import (GAPS, LEGAL_BASES, RESOLVED, STATUSES, bullets, explain, load_checklist, prioritized, priority,
+from core import (GAPS, LEGAL_BASES, RESOLVED, STATUSES, bullets, incident_links, explain, load_checklist, prioritized, priority,
                   source_links)
 from i18n import ABOUT, UI, VALUES
 
@@ -213,6 +213,9 @@ with tab_check:
                     if ev:
                         st.markdown(f"**{T['evidence']}:** {ev}")
                 st.markdown(f"**{T['why']}:** {txt(r, 'Justification')}")
+                inc = incident_links(r["Justification"])
+                if inc:
+                    st.markdown(f"📰 **{T['incident_src']}:** " + " · ".join(f"[{lbl}]({url})" for lbl, url in inc))
 
                 s1, s2 = st.columns([1, 3])
                 wk_s, wk_n = f"w_status_{iid}", f"w_notes_{iid}"

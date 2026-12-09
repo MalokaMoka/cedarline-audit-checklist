@@ -14,6 +14,16 @@ SOURCE_URLS = {
     "HHS HC3 Help-Desk Sector Alert": "https://www.hhs.gov/sites/default/files/help-desk-social-engineering-sector-alert-tlpclear.pdf",
 }
 
+# Real-incident sources, shown on any item whose Justification mentions the incident.
+INCIDENT_SOURCES = {
+    "Change Healthcare": [
+        ("Witty written testimony, House Energy & Commerce, May 1, 2024 (PDF)",
+         "https://docs.house.gov/meetings/IF/IF02/20240501/117242/HHRG-118-IF02-Wstate-WittyS-20240501-U5.pdf"),
+        ("Senate Finance hearing transcript, May 1, 2024 (GovInfo)",
+         "https://www.govinfo.gov/content/pkg/CHRG-118shrg63595/html/CHRG-118shrg63595.htm"),
+    ],
+}
+
 RISK_POINTS = {"High": 3, "Medium": 2, "Low": 1}
 URGENCY_POINTS = {"Immediate": 4, "1–2 Weeks": 3, "1–3 Months": 2, "3–6 Months": 1}
 STATUSES = ["Not Assessed", "Open", "Partially met", "Completed", "N/A"]
@@ -64,6 +74,15 @@ def source_links(standards_text: str) -> list[tuple[str, str]]:
         if needle in text:
             links.append((label, SOURCE_URLS[label]))
     return links
+
+
+def incident_links(justification: str) -> list[tuple[str, str]]:
+    """Official sources for real incidents named in an item's Justification."""
+    out: list[tuple[str, str]] = []
+    for name, links in INCIDENT_SOURCES.items():
+        if name.lower() in str(justification).lower():
+            out.extend(links)
+    return out
 
 
 def bullets(text) -> list[str]:
