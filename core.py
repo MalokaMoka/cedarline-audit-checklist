@@ -161,10 +161,15 @@ def load_checklist(path: str | Path) -> pd.DataFrame:
 
 
 def prioritized(df: pd.DataFrame) -> pd.DataFrame:
-    """Unresolved items, highest priority first (ties keep checklist order)."""
+    """Unresolved items ordered by urgency (highest first), as the project brief requires.
+
+    Within the same urgency: higher Priority Score first (it already includes the patient-safety +1),
+    then checklist order.
+    """
     open_items = df[~df["Status"].isin(RESOLVED)].copy()
     open_items["_order"] = range(len(open_items))
-    open_items = open_items.sort_values(["Priority Score", "_order"], ascending=[False, True])
+    open_items["_urgency"] = [URGENCY_POINTS.get(_norm_dash(str(u)), 0) for u in open_items["Urgency"]]
+    open_items = open_items.sort_values(["_urgency", "Priority Score", "_order"], ascending=[False, False, True])
     open_items.insert(0, "Rank", range(1, len(open_items) + 1))
     cols = ["Rank", "ID", "Domain", "TL;DR", "Risk", "Urgency", "Patient Safety Impact",
             "Priority Score", "Owner", "Status", "Associated Action Items", "Audit Notes / Findings"]

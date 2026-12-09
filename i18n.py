@@ -30,7 +30,7 @@ UI = {
         "interview": "Interview target", "our_owner": "Owner (our team)",
         "actions": "Associated Action Items", "evidence": "Evidence to request",
         "why": "Justification", "notes": "Audit notes / findings", "notes_ph": "What did the client say or show?",
-        "prio_intro": "Every item **not** marked Completed or N/A, ranked by **Priority Score = Risk × Urgency (+1 if the gap could affect patient safety)**. This is the remediation roadmap handed to the client at the end of the session.",
+        "prio_intro": "Every item **not** marked Completed or N/A, ordered by **Urgency from highest to lowest** (as the project brief requires), then by **Priority Score** within the same urgency (Risk × Urgency, +1 if the gap could affect patient safety). This is the remediation roadmap handed to the client at the end of the session.",
         "top3": "Top priorities",
         "all_resolved": "All items are resolved.",
         "dl_roadmap": "⬇️ Download roadmap (CSV)", "dl_full": "⬇️ Download full checklist with today's statuses (CSV)",
@@ -70,7 +70,7 @@ UI = {
         "interview": "الجهة التي نسألها", "our_owner": "المسؤول (فريقنا)",
         "actions": "الإجراءات المرتبطة", "evidence": "الأدلة المطلوبة",
         "why": "المبرر", "notes": "ملاحظات / نتائج التدقيق", "notes_ph": "ماذا قال العميل أو ماذا عرض؟",
-        "prio_intro": "كل البنود **غير** المعلَّمة كمكتملة أو غير منطبقة، مرتبة حسب **درجة الأولوية = الخطورة × الإلحاح (+1 إذا كانت الفجوة تمس سلامة المرضى)**. هذه خارطة طريق المعالجة التي تُسلَّم للعميل في نهاية الجلسة.",
+        "prio_intro": "كل البنود **غير** المعلَّمة كمكتملة أو غير منطبقة، مرتبة حسب **الإلحاح من الأعلى إلى الأدنى** (كما يشترط وصف المشروع)، ثم حسب **درجة الأولوية** داخل مستوى الإلحاح نفسه (الخطورة × الإلحاح، +1 إذا كانت الفجوة تمس سلامة المرضى). هذه خارطة طريق المعالجة التي تُسلَّم للعميل في نهاية الجلسة.",
         "top3": "أهم الأولويات",
         "all_resolved": "تمت معالجة جميع البنود.",
         "dl_roadmap": "⬇️ تنزيل خارطة الطريق (CSV)", "dl_full": "⬇️ تنزيل القائمة كاملة بحالات اليوم (CSV)",
@@ -108,6 +108,7 @@ and 8 Brookfield clinics acquired last year that still run on separate IT.
 | Urgency | Immediate = 4, 1–2 Weeks = 3, 1–3 Months = 2, 3–6 Months = 1 |
 | Patient Safety Impact | Yes adds +1 |
 | **Priority Score** | Risk × Urgency (+1), maximum 13 |
+| **Order of the prioritized list** | Urgency first (highest to lowest), then Priority Score |
 
 **Status values:** Open = gap confirmed · Partially met = some evidence, gaps remain · Completed = client showed
 evidence and we agree it is met · N/A = does not apply.
@@ -140,6 +141,7 @@ checklist cites the rule currently in force.
 | الإلحاح | فوري = 4، خلال 1–2 أسبوع = 3، خلال 1–3 أشهر = 2، خلال 3–6 أشهر = 1 |
 | التأثير على سلامة المرضى | «نعم» تضيف +1 |
 | **درجة الأولوية** | الخطورة × الإلحاح (+1)، الحد الأقصى 13 |
+| **ترتيب قائمة الأولويات** | الإلحاح أولًا (من الأعلى إلى الأدنى)، ثم درجة الأولوية |
 
 **قيم الحالة:** مفتوح = فجوة مؤكدة · مستوفى جزئيًا = يوجد بعض الأدلة مع بقاء فجوات · مكتمل = قدّم العميل الدليل واتفقنا على
 استيفائه · غير منطبق = لا ينطبق على هذا العميل.
