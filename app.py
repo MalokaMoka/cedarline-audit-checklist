@@ -12,13 +12,13 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 
-from core import (RESOLVED, STATUSES, bullets, explain, load_checklist, prioritized, priority,
+from core import (GAPS, RESOLVED, STATUSES, bullets, explain, load_checklist, prioritized, priority,
                   source_links)
 from i18n import ABOUT, UI, VALUES
 
 DATA_FILE = Path(__file__).parent / "checklist.xlsx"
 RISK_HEX = {"High": "#dc2626", "Medium": "#d97706", "Low": "#16a34a"}
-STATUS_ICON = {"Open": "🟠", "Partially met": "🟡", "Completed": "✅", "N/A": "⚪"}
+STATUS_ICON = {"Not Assessed": "⬜", "Open": "🟠", "Partially met": "🟡", "Completed": "✅", "N/A": "⚪"}
 
 st.set_page_config(page_title="Cedarline Health Group: Cybersecurity Audit", page_icon="🏥", layout="wide")
 
@@ -98,13 +98,14 @@ live["Domain (shown)"] = [txt(r, "Domain") for _, r in live.iterrows()]
 # ---------------- sidebar: progress + filters ----------------
 with st.sidebar:
     total = len(live)
-    done = int(live["Status"].isin(RESOLVED).sum())
-    st.progress(done / total if total else 0.0, text=T["resolved_of"].format(done=done, total=total))
-    c1, c2 = st.columns(2)
+    assessed = int((live["Status"] != "Not Assessed").sum())
+    st.progress(assessed / total if total else 0.0, text=T["assessed_of"].format(done=assessed, total=total))
+    c1, c2, c3 = st.columns(3)
     c1.metric(T["open"], int((live["Status"] == "Open").sum()))
     c2.metric(T["partial"], int((live["Status"] == "Partially met").sum()))
-    st.metric(T["unresolved_high"], int(((live["Risk"] == "High") & ~live["Status"].isin(RESOLVED)).sum()),
-              help=T["unresolved_high_help"])
+    c3.metric(T["not_assessed"], total - assessed)
+    st.metric(T["confirmed_high"], int(((live["Risk"] == "High") & live["Status"].isin(GAPS)).sum()),
+              help=T["confirmed_high_help"])
     st.divider()
     hide_resolved = st.toggle(T["hide_resolved"], value=True, help=T["hide_resolved_help"], key="hide_resolved")
     st.subheader(T["filters"])
@@ -143,10 +144,10 @@ with tab_check:
         st.info(T["no_match"])
     shown_any = False
     for domain, items in view.groupby("Domain", sort=False):
-        resolved_here = int(items["Status"].isin(RESOLVED).sum())
+        assessed_here = int((items["Status"] != "Not Assessed").sum())
         to_show = items[~items["Status"].isin(RESOLVED)] if hide_resolved else items
-        st.subheader(f"{domain_label.get(domain, domain)}  ·  {resolved_here}/{len(items)} {T['resolved_short']}")
-        st.progress(resolved_here / len(items))
+        st.subheader(f"{domain_label.get(domain, domain)}  ·  {assessed_here}/{len(items)} {T['assessed_short']}")
+        st.progress(assessed_here / len(items))
         for _, r in to_show.iterrows():
             shown_any = True
             iid = r["ID"]
@@ -222,7 +223,7 @@ with tab_prio:
     roadmap = prioritized(live)
     st.markdown(T["prio_intro"])
     if roadmap.empty:
-        st.success(T["all_resolved"])
+        st.info(T["no_gaps"])
     else:
         st.markdown(f"#### {T['top3']}")
         cols = st.columns(3)
@@ -240,13 +241,16 @@ with tab_prio:
                                     T["col"]["TL;DR"]: st.column_config.TextColumn(width="medium")})
         st.download_button(T["dl_roadmap"], shown.to_csv(index=False).encode("utf-8-sig"),
                            file_name="cedarline_prioritized_open_items.csv", mime="text/csv")
+    pending = live[live["Status"] == "Not Assessed"]
+    if not pending.empty:
+        st.caption(T["not_assessed_note"].format(n=len(pending), ids=", ".join(pending["ID"])))
     full = live.drop(columns=[c for c in live.columns if c.endswith("(AR)") or c == "Domain (shown)"])
     st.download_button(T["dl_full"], full.to_csv(index=False).encode("utf-8-sig"),
                        file_name="cedarline_checklist_session.csv", mime="text/csv")
 
 # ---------------- overview ----------------
 with tab_dash:
-    unresolved = live[~live["Status"].isin(RESOLVED)]
+    unresolved = live[live["Status"].isin(GAPS)]
     risks = ["High", "Medium", "Low"]
     counts = (unresolved.groupby(["Domain (shown)", "Risk"]).size().unstack(fill_value=0)
               .reindex(columns=risks, fill_value=0))
@@ -257,7 +261,7 @@ with tab_dash:
     st.markdown(f"#### {T['dash_progress']}")
     for d in domain_order:
         part = live[live["Domain"] == d]
-        n_done = int(part["Status"].isin(RESOLVED).sum())
+        n_done = int((part["Status"] != "Not Assessed").sum())
         st.progress(n_done / len(part), text=f"{domain_label[d]}: {n_done}/{len(part)}")
 
 # ---------------- about ----------------

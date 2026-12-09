@@ -16,8 +16,9 @@ SOURCE_URLS = {
 
 RISK_POINTS = {"High": 3, "Medium": 2, "Low": 1}
 URGENCY_POINTS = {"Immediate": 4, "1–2 Weeks": 3, "1–3 Months": 2, "3–6 Months": 1}
-STATUSES = ["Open", "Partially met", "Completed", "N/A"]
-RESOLVED = {"Completed", "N/A"}
+STATUSES = ["Not Assessed", "Open", "Partially met", "Completed", "N/A"]
+RESOLVED = {"Completed", "N/A"}          # hidden from the checklist when "Hide completed" is on
+GAPS = {"Open", "Partially met"}          # confirmed gaps: the only items on the prioritized roadmap
 
 # Column names exactly as they appear in the "Checklist" sheet header row.
 REQUIRED = ["ID", "Domain", "Status", "TL;DR", "Audit Question", "Risk", "Urgency",
@@ -147,7 +148,7 @@ def load_checklist(path: str | Path) -> pd.DataFrame:
     for c in REQUIRED + OPTIONAL:
         df[c] = df[c].fillna("").astype(str).str.strip()
     df["Urgency"] = df["Urgency"].map(_norm_dash)
-    df["Status"] = df["Status"].where(df["Status"].isin(STATUSES), "Open")
+    df["Status"] = df["Status"].where(df["Status"].isin(STATUSES), "Not Assessed")
     df["Priority Score"] = [priority(r, u, s) for r, u, s in
                             zip(df["Risk"], df["Urgency"], df["Patient Safety Impact"])]
     if ar is not None:
@@ -161,12 +162,12 @@ def load_checklist(path: str | Path) -> pd.DataFrame:
 
 
 def prioritized(df: pd.DataFrame) -> pd.DataFrame:
-    """Unresolved items ordered by urgency (highest first), as the project brief requires.
+    """Confirmed gaps (Open / Partially met) ordered by urgency (highest first), as the brief requires.
 
     Within the same urgency: higher Priority Score first (it already includes the patient-safety +1),
     then checklist order.
     """
-    open_items = df[~df["Status"].isin(RESOLVED)].copy()
+    open_items = df[df["Status"].isin(GAPS)].copy()
     open_items["_order"] = range(len(open_items))
     open_items["_urgency"] = [URGENCY_POINTS.get(_norm_dash(str(u)), 0) for u in open_items["Urgency"]]
     open_items = open_items.sort_values(["_urgency", "Priority Score", "_order"], ascending=[False, False, True])
