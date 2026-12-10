@@ -20,7 +20,8 @@ INCIDENT_SOURCES = {
         ("Witty written testimony, House Energy & Commerce, May 1, 2024 (PDF)",
          "https://docs.house.gov/meetings/IF/IF02/20240501/117242/HHRG-118-IF02-Wstate-WittyS-20240501-U5.pdf"),
         ("Senate Finance hearing transcript, May 1, 2024 (GovInfo)",
-         "https://www.govinfo.gov/content/pkg/CHRG-118shrg63595/html/CHRG-118shrg63595.htm"),
+         "https://www.govinfo.gov/content/pkg/CHRG-118shrg63595/html/CHRG-118shrg63595.htm"
+         "#:~:text=not%20protected%20by%20multifactor%20authentication"),
     ],
 }
 
@@ -59,20 +60,86 @@ def ecfr_url(section: str) -> str:
     return f"{ECFR}/subpart-{sub}/section-{section}"
 
 
+# Printed page numbers (from each document's own page headers / table of contents).
+# A PDF's physical page = printed page + offset (cover and front-matter pages come first).
+CSF_PDF_OFFSET = 5        # CSF 2.0: cover + pages i-iv
+SP80066_PDF_OFFSET = 10   # SP 800-66r2: 3 unnumbered pages + pages i-vii
+CSF_PAGE = {}
+for _page, _ids in {
+    16: "GV.OC GV.RM",
+    17: "GV.RR GV.PO GV.OV GV.SC-01 GV.SC-02 GV.SC-03 GV.SC-04",
+    18: "GV.SC-05 GV.SC-06 GV.SC-07 GV.SC-08 GV.SC-09 GV.SC-10 ID.AM ID.RA-01",
+    19: "ID.RA-02 ID.RA-03 ID.RA-04 ID.RA-05 ID.RA-06 ID.RA-07 ID.RA-08 ID.RA-09 ID.RA-10 ID.IM "
+        "PR.AA-01 PR.AA-02 PR.AA-03 PR.AA-04",
+    20: "PR.AA-05 PR.AA-06 PR.AT PR.DS PR.PS PR.IR-01",
+    21: "PR.IR-02 PR.IR-03 PR.IR-04 DE.CM DE.AE",
+    22: "RS.MA RS.AN RS.CO RS.MI RC.RP-01",
+    23: "RC.RP-02 RC.RP-03 RC.RP-04 RC.RP-05 RC.RP-06 RC.CO",
+}.items():
+    for _id in _ids.split():
+        CSF_PAGE[_id] = _page
+SP80066_PAGE = {"Section 3": 14, "5.1.1": 30, "5.1.2": 35, "5.1.3": 36, "5.1.4": 38, "5.1.5": 41, "5.1.6": 44,
+                "5.1.7": 47, "5.1.8": 51, "5.1.9": 54, "5.2.1": 56, "5.2.2": 59, "5.2.3": 61, "5.2.4": 63,
+                "5.3.1": 65, "5.3.2": 69, "5.3.3": 71, "5.3.4": 73, "5.3.5": 75, "5.4.1": 77, "5.5.1": 81,
+                "5.5.2": 83}
+
+
+def csf_page(code: str) -> int | None:
+    return CSF_PAGE.get(code) or CSF_PAGE.get(code[:5])
+
+
+def _text_fragment(url: str, phrase: str) -> str:
+    """Link that scrolls a web page to (and highlights) the phrase. Unsupported browsers just open the page."""
+    from urllib.parse import quote
+    return f"{url}#:~:text={quote(phrase, safe='').replace('-', '%2D')}"
+
+
 def source_links(standards_text: str) -> list[tuple[str, str]]:
-    """Build (label, url) links from the citations written in 'Standard & Control'."""
+    """(label, url) links that open each source AT the cited part, built from 'Standard & Control'.
+
+    - HIPAA: the eCFR section, jumping to the first paragraph cited in it.
+    - NIST CSF 2.0 and SP 800-66r2 (PDFs): the exact page (#page=N) of the cited subcategory / section.
+    - HHS CPGs: the CPG web page, scrolled to the named goal.
+    """
     text = str(standards_text)
     links: list[tuple[str, str]] = []
     seen = set()
-    for sec in re.findall(r"§\s?(164\.\d{3})", text):
-        if sec not in seen:
-            seen.add(sec)
-            links.append((f"45 CFR §{sec} (eCFR)", ecfr_url(sec)))
-    checks = [("NIST CSF", "NIST CSF 2.0 (Appendix A)"), ("800-66", "NIST SP 800-66r2"),
-              ("HPH CPG", "HHS HPH Cybersecurity Performance Goals"), ("HC3", "HHS HC3 Help-Desk Sector Alert")]
-    for needle, label in checks:
-        if needle in text:
-            links.append((label, SOURCE_URLS[label]))
+    # HIPAA paragraphs: "§164.308(a)(1)(ii)(A)" -> first cited paragraph per section
+    for sec, para in re.findall(r"§\s?(164\.\d{3})((?:\([0-9a-zA-Z]+\))*)", text):
+        if sec in seen:
+            continue
+        seen.add(sec)
+        # brackets percent-encoded so the link survives Markdown; browsers decode them for the jump
+        anchor = ("#p-" + sec + para.replace("(", "%28").replace(")", "%29")) if para else ""
+        links.append((f"45 CFR §{sec}{para} (eCFR)", ecfr_url(sec) + anchor))
+    # NIST CSF 2.0: one link per page, naming the subcategories on it
+    by_page: dict[int, list[str]] = {}
+    for code in dict.fromkeys(re.findall(r"[A-Z]{2}\.[A-Z]{2}-\d\d", text)):
+        page = csf_page(code)
+        if page:
+            by_page.setdefault(page, []).append(code)
+    for page, codes in by_page.items():
+        links.append((f"NIST CSF 2.0 {', '.join(codes)} (p. {page})",
+                      f"{SOURCE_URLS['NIST CSF 2.0 (Appendix A)']}#page={page + CSF_PDF_OFFSET}"))
+    # NIST SP 800-66r2: one link per cited section
+    for line in text.splitlines():
+        if "800-66" not in line:
+            continue
+        for sec in dict.fromkeys(re.findall(r"5\.\d\.\d+|Section 3", line)):
+            page = SP80066_PAGE.get(sec)
+            if page:
+                label = sec if sec.startswith("Section") else f"§{sec}"
+                links.append((f"NIST SP 800-66r2 {label} (p. {page})",
+                              f"{SOURCE_URLS['NIST SP 800-66r2']}#page={page + SP80066_PDF_OFFSET}"))
+    # HHS HPH CPGs: scroll to each named goal
+    for line in text.splitlines():
+        m = re.search(r"HPH CPG \((Essential|Enhanced)\):\s*(.+)", line)
+        if m:
+            for goal in [g.strip() for g in m.group(2).split(";") if g.strip()]:
+                links.append((f"HHS CPG ({m.group(1)}): {goal}",
+                              _text_fragment(SOURCE_URLS["HHS HPH Cybersecurity Performance Goals"], goal)))
+    if "HC3" in text:
+        links.append(("HHS HC3 Help-Desk Sector Alert (PDF)", SOURCE_URLS["HHS HC3 Help-Desk Sector Alert"]))
     return links
 
 
