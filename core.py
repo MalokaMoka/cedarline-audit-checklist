@@ -63,7 +63,7 @@ def ecfr_url(section: str) -> str:
 # Printed page numbers (from each document's own page headers / table of contents).
 # A PDF's physical page = printed page + offset (cover and front-matter pages come first).
 CSF_PDF_OFFSET = 5        # CSF 2.0: cover + pages i-iv
-SP80066_PDF_OFFSET = 10   # SP 800-66r2: 3 unnumbered pages + pages i-vii
+SP80066_PDF_OFFSET = 11   # SP 800-66r2: printed p. 30 (§5.1.1) is PDF page 41 (checked in the official PDF)
 CSF_PAGE = {}
 for _page, _ids in {
     16: "GV.OC GV.RM",
@@ -91,6 +91,8 @@ def csf_page(code: str) -> int | None:
 def _text_fragment(url: str, phrase: str) -> str:
     """Link that scrolls a web page to (and highlights) the phrase. Unsupported browsers just open the page."""
     from urllib.parse import quote
+    # words exactly as they appear on the HHS page (the page spells out "TTPs")
+    phrase = {"Detect and Respond to Relevant Threats and TTPs": "Detect and Respond to Relevant Threats"}.get(phrase, phrase)
     return f"{url}#:~:text={quote(phrase, safe='').replace('-', '%2D')}"
 
 
